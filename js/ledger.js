@@ -12,10 +12,17 @@
     throw new Error('payroll 모듈이 필요해요');
   }
 
+  function AL() {
+    if (Alba.allowance) return Alba.allowance;
+    if (typeof require === 'function' && typeof module !== 'undefined') return require('./allowance.js');
+    throw new Error('allowance 모듈이 필요해요');
+  }
+
   var KIND_ORDER = { income: 0, expense: 1, saving: 2 };
 
   // ---------- 계산(합계·차이만) ----------
-  function summarizeMonth(data, ym) {
+  // today 는 테스트에서 날짜를 고정하려고 있는 선택 인자예요(없으면 오늘).
+  function summarizeMonth(data, ym, today) {
     var ps = P().summarize(data, ym);
     var income = 0, expense = 0, saving = 0, manualIncome = 0, confirmed = {}, cat = {};
     (data.txns || []).forEach(function (t) {
@@ -36,15 +43,19 @@
     var payrollNet = 0;                       // 확정 거래가 있는 알바처·달은 계산값 대신 그 금액만 사용
     ps.byJob.forEach(function (j) {
       var ref = j.jobId + ':' + ym;
-      payrollNet += (confirmed[ref] != null) ? confirmed[ref] : j.result.net;
+      // 확정 거래가 없으면 추가 보험료(직접 입력)까지 뺀 예상 실수령을 써요
+      payrollNet += (confirmed[ref] != null) ? confirmed[ref] : (j.netAfterExtra != null ? j.netAfterExtra : j.result.net);
     });
-    income = payrollNet + manualIncome;
+    // 용돈: 오늘까지 들어온 것만 합산(예정은 따로). payroll.summarize 에는 넣지 않아서 세금·혜택 판정에는 안 섞여요.
+    var al = AL().summarizeMonth((data.settings && data.settings.allowances) || [], ym, today || P().util.todayStr());
+    income = payrollNet + manualIncome + al.received;
     var byCategory = Object.keys(cat).map(function (k) { return cat[k]; }).sort(function (a, b) {
       return (KIND_ORDER[a.kind] - KIND_ORDER[b.kind]) || (b.amount - a.amount);
     });
     return {
       ym: ym, income: income, expense: expense, saving: saving, remaining: income - expense - saving,
-      parts: { payrollNet: payrollNet, manualIncome: manualIncome }, byCategory: byCategory,
+      parts: { payrollNet: payrollNet, manualIncome: manualIncome, allowance: al.received },
+      allowancePlanned: al.planned, allowanceItems: al.items, extraTotal: ps.total.extra || 0, byCategory: byCategory,
       payrollSummary: ps, unconfirmed: !!ps.total.unconfirmed
     };
   }
@@ -62,7 +73,8 @@
 
   // ---------- 화면 ----------
   var KIND_NAME = { income: '수입', expense: '지출', saving: '저축' };
-  var CATS = { income: ['용돈', '기타'], expense: ['식비', '교통', '취미', '쇼핑', '기타'] };
+  // 카테고리 목록은 categories.js 에서 와요(빠른 입력·내역 파일 가져오기와 같이 써요). 옛 카테고리('취미','쇼핑')가 붙은 기존 내역은 그대로 보여요.
+  var CATS = Alba.categories ? { income: Alba.categories.INCOME, expense: Alba.categories.EXPENSE } : { income: ['용돈', '기타'], expense: ['식비', '교통', '취미', '쇼핑', '기타'] };
   function ui() { return Alba.ui; }
   function h() { return Alba.ui.h.apply(null, arguments); }
   function todayStr() { return P().util.todayStr(); }
@@ -169,7 +181,74 @@
       var memo = h('input', { type: 'text', maxlength: '50', value: txn ? txn.memo : '', autocomplete: 'off' });
       var kindBtns = h('div', { class: 'seg-group', role: 'group', 'aria-label': '종류' });
       var fDate = ui().field('날짜', date), fCat = ui().field('카테고리', cat), fAmt = ui().field('금액', amount, { unit: '원' });
-      var fMemo = ui().field('메모 (선택)', memo, { hint: '주민등록번호·계좌번호·비밀번호는 입력하지 마세요.' });
+      var fMemo = ui().field('메모 (선택)', memo, { hint: '주민등록번호·계좌번호·비밀번호는 입력하지 마세요. 메모는 비워도 돼요.' });
+
+      // ---- 빠른 선택 입력: 카테고리 칩(자주 쓴 순), 금액 더하기, 날짜 칩, 최근 내역 다시 넣기, 저장 전 요약 ----
+      function addDays(ds, n) {
+        var p = P().util.parseDate(ds); if (!p) return ds;
+        var t = new Date(Date.UTC(p.y, p.m - 1, p.d + n));
+        return P().util.toDateStr(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
+      }
+      var chipBox = h('div', { class: 'chips', role: 'group', 'aria-label': '카테고리 고르기' });
+      var fChips = h('div', { class: 'field' }, h('div', { class: 'label-strong', text: '카테고리 (눌러서 고르기)' }), chipBox);
+      function drawChips() {
+        ui().clear(chipBox);
+        var isSaving = curKind === 'saving';
+        fChips.hidden = isSaving; fCat.hidden = !isSaving;      // 저축은 목표를 고르는 목록을 그대로 써요
+        if (isSaving) return;
+        Array.prototype.forEach.call(cat.options, function (o) {
+          chipBox.appendChild(h('button', {
+            type: 'button', class: 'chipbtn', text: o.value, 'aria-pressed': cat.value === o.value ? 'true' : 'false',
+            onclick: function () { cat.value = o.value; drawChips(); updateSummary(); }
+          }));
+        });
+      }
+      var amtQuick = h('div', { class: 'quick', role: 'group', 'aria-label': '금액 빠르게 더하기' });
+      [[1000, '+1천'], [3000, '+3천'], [5000, '+5천'], [10000, '+1만']].forEach(function (q) {
+        amtQuick.appendChild(h('button', {
+          type: 'button', class: 'chipbtn', text: q[1], 'aria-label': ui().won(q[0]) + ' 더하기',
+          onclick: function () { var cur = ui().parseAmount(amount.value); amount.value = ui().fmt(((cur && cur.ok) ? cur.value : 0) + q[0]); updateSummary(); }
+        }));
+      });
+      amtQuick.appendChild(h('button', { type: 'button', class: 'chipbtn ghost', text: '지우기', 'aria-label': '금액 지우기', onclick: function () { amount.value = ''; updateSummary(); } }));
+      var dateQuick = h('div', { class: 'quick', role: 'group', 'aria-label': '날짜 빠르게 고르기' });
+      [['오늘', 0], ['어제', -1], ['그저께', -2]].forEach(function (d) {
+        dateQuick.appendChild(h('button', { type: 'button', class: 'chipbtn', text: d[0], onclick: function () { date.value = addDays(todayStr(), d[1]); updateSummary(); } }));
+      });
+      var recentBox = h('div', { class: 'quick', role: 'group', 'aria-label': '최근에 쓴 것 다시 넣기' });
+      var fRecent = h('div', { class: 'field' }, h('div', { class: 'label-strong', text: '최근에 쓴 것 다시 넣기 (눌러서 채우기)' }), recentBox);
+      function drawRecent() {
+        ui().clear(recentBox);
+        var seen = {}, list = [];
+        data.txns.slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; }).forEach(function (t) {
+          if (t.kind !== curKind || curKind === 'saving' || t.source === 'payroll') return;
+          var key = [t.category, t.amount, t.memo].join('|');
+          if (seen[key] || list.length >= 5) return;
+          seen[key] = true; list.push(t);
+        });
+        fRecent.hidden = !!txn || !list.length;
+        list.forEach(function (t) {
+          recentBox.appendChild(h('button', {
+            type: 'button', class: 'chipbtn', text: t.category + ' · ' + ui().won(t.amount) + (t.memo ? ' · ' + t.memo : ''),
+            onclick: function () {
+              cat.value = t.category;
+              if (cat.value !== t.category) { cat.appendChild(h('option', { value: t.category, text: t.category })); cat.value = t.category; }   // 목록에 없는 옛 카테고리
+              amount.value = ui().fmt(t.amount); memo.value = t.memo || ''; date.value = todayStr();
+              drawChips(); updateSummary();
+            }
+          }));
+        });
+      }
+      var saveSum = h('p', { class: 'savesum small', 'aria-live': 'polite' });
+      function updateSummary() {
+        var a = ui().parseAmount(amount.value);
+        var label = date.value === todayStr() ? '오늘' : (date.value === addDays(todayStr(), -1) ? '어제' : date.value);
+        var opt = cat.options[cat.selectedIndex];
+        var catName = curKind === 'saving' ? (opt ? opt.text : '') : cat.value;
+        saveSum.textContent = a.ok ? label + ' · ' + KIND_NAME[curKind] + ' · ' + catName + ' · ' + ui().won(a.value) + ' 저장해요' : '금액을 넣으면 저장 전에 한 줄 요약을 보여 드려요';
+      }
+      [date, amount, memo].forEach(function (el) { el.addEventListener('input', updateSummary); el.addEventListener('change', updateSummary); });
+      cat.addEventListener('change', function () { drawChips(); updateSummary(); });
 
       function fillCats() {
         ui().clear(cat);
@@ -179,23 +258,32 @@
           cat.value = txn && txn.ref ? txn.ref : '';
         } else {
           var list = CATS[curKind].slice();
+          // 자주 쓴 카테고리가 앞에 오게(같으면 원래 순서)
+          var cnt = {}; data.txns.forEach(function (t) { if (t.kind === curKind) cnt[t.category] = (cnt[t.category] || 0) + 1; });
+          list = list.map(function (c, i) { return { c: c, i: i }; }).sort(function (a, b) { return (cnt[b.c] || 0) - (cnt[a.c] || 0) || a.i - b.i; }).map(function (x) { return x.c; });
           if (txn && txn.kind === curKind && list.indexOf(txn.category) < 0) list.push(txn.category);
           list.forEach(function (c) { cat.appendChild(h('option', { value: c, text: c })); });
           cat.value = (txn && txn.kind === curKind) ? txn.category : list[0];
         }
+        drawChips();
       }
       function drawKinds() {
         ui().clear(kindBtns);
         ['income', 'expense', 'saving'].forEach(function (k) {
           kindBtns.appendChild(h('button', {
             type: 'button', text: KIND_NAME[k], 'aria-pressed': k === curKind ? 'true' : 'false',
-            onclick: function () { curKind = k; drawKinds(); fillCats(); }
+            onclick: function () { curKind = k; drawKinds(); fillCats(); drawRecent(); updateSummary(); }
           }));
         });
       }
-      drawKinds(); fillCats();
+      drawKinds(); fillCats(); drawRecent(); updateSummary();
       body.appendChild(h('div', { class: 'field' }, h('div', { class: 'label-strong', text: '종류' }), kindBtns));
-      body.appendChild(fDate); body.appendChild(fCat); body.appendChild(fAmt); body.appendChild(fMemo);
+      body.appendChild(fRecent);
+      body.appendChild(fChips); body.appendChild(fCat);
+      body.appendChild(fAmt); body.appendChild(amtQuick);
+      body.appendChild(fDate); body.appendChild(dateQuick);
+      body.appendChild(fMemo);
+      body.appendChild(saveSum);
       body.appendChild(h('div', { class: 'btn-row' },
         h('button', {
           type: 'button', class: 'btn', text: '저장', onclick: function () {

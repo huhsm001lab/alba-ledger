@@ -173,7 +173,7 @@
   }
 
   // ---------- 월 이동 ----------
-  var state = { tab: 'home', ym: null, focus: null };
+  var state = { tab: 'home', ym: null, focus: null, section: null };
   function monthNav(ym, onChange) {
     var nowYm = U().ymOf(U().todayStr());
     return h('div', { class: 'monthnav' },
@@ -276,8 +276,9 @@
     if (pending) return; pending = true;
     setTimeout(function () { pending = false; render(); }, 0);
   }
-  function goTab(name) {
-    closeSheet(); state.tab = name; render(); root.scrollTo(0, 0);
+  // goTab(탭 이름, { section: '설정 구역 id' }) — 홈 메뉴 등에서 설정의 특정 구역을 열 때 써요
+  function goTab(name, opts) {
+    closeSheet(); state.tab = name; state.section = (opts && opts.section) || null; render(); root.scrollTo(0, 0);
     var v = el('view'); if (v) v.focus({ preventScroll: true });
   }
 
@@ -311,6 +312,7 @@
           h('button', { type: 'button', class: 'btn secondary', text: '지출 먼저 적어 보기', onclick: function () { Alba.views.ledger.openTxnForm('expense', U().todayStr()); } }))));
     }
 
+    if (Alba.views.menu) box.appendChild(Alba.views.menu.card());   // 모든 기능으로 들어가는 바로가기 목록
     box.appendChild(Alba.views.ledger.summaryCard(data, ym));
     if (Alba.views.charts) box.appendChild(Alba.views.charts.card(data, ym));   // 홈 그래프 3종(막대·도넛·흐름 곡선)
 
@@ -323,7 +325,7 @@
         card.appendChild(h('div', { class: 'item' },
           h('div', { class: 'row' }, chip(job.color, job.name), h('span', { class: 't grow wrap-text', text: job.name || '(삭제된 알바처)' }), typeBadge(j.incomeType)),
           h('div', { class: 'row between' }, h('span', { class: 'small muted', text: '세전 ' + won(j.gross) }),
-            h('span', { class: 't' }, '예상 실수령 ' + won(j.result.net), unc ? ' ' : null, unc ? lowerBadge() : null))));
+            h('span', { class: 't' }, '예상 실수령 ' + won(j.netAfterExtra != null ? j.netAfterExtra : j.result.net) + (j.extra && j.extra.items.length ? ' (추가 보험료 반영)' : ''), unc ? ' ' : null, unc ? lowerBadge() : null))));
       });
       card.appendChild(disclaimer());
       card.appendChild(h('div', { class: 'btn-row' }, h('button', { type: 'button', class: 'btn secondary', text: '급여 자세히 보기', onclick: function () { goTab('payroll'); } })));

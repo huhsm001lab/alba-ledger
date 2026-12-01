@@ -12,6 +12,8 @@
   var Alba = root.Alba = root.Alba || {};
   var rates = (typeof require === 'function' && typeof module !== 'undefined')
     ? require('./rates.js') : Alba.rates;
+  var allowance = (typeof require === 'function' && typeof module !== 'undefined')
+    ? require('./allowance.js') : Alba.allowance;   // 용돈 검증(저장 버전은 올리지 않고 settings.allowances 에 보관)
 
   var KEY = 'albaLedger';
   var CURRENT = 2;
@@ -151,6 +153,7 @@
     if (!isPlain(data.settings)) data.settings = {};
     if (!isPlain(data.settings.rates)) data.settings.rates = {};
     if (!isPlain(data.settings.rounding)) data.settings.rounding = {};
+    if (data.settings.allowances !== undefined && !Array.isArray(data.settings.allowances)) data.settings.allowances = [];   // 있을 때만 모양 확인
     data.profile = sanitizeProfile(data.profile);
     return data;
   }
@@ -324,6 +327,32 @@
       return { ok: true };
     }
 
+    // ---- 용돈(settings.allowances): 알바처와 별개인 소득원. 세금·혜택 판정에는 쓰이지 않아요 ----
+    function getAllowances() { return Array.isArray(data.settings.allowances) ? clone(data.settings.allowances) : []; }
+
+    function setAllowances(list) {
+      if (!Array.isArray(list)) return fail('INVALID_ALLOWANCE', '용돈 목록 모양이 올바르지 않아요.');
+      if (list.length > allowance.MAX_ALLOWANCES) return fail('INVALID_ALLOWANCE', '용돈은 최대 ' + allowance.MAX_ALLOWANCES + '개까지 등록할 수 있어요.');
+      var copy = [], seen = {};
+      for (var i = 0; i < list.length; i++) {
+        var v = allowance.validate(list[i]);
+        if (!v.ok) return { ok: false, error: { code: 'INVALID_ALLOWANCE', text: v.text, field: v.field } };
+        var item = clone(list[i]);
+        item.name = item.name.trim();
+        if (typeof item.id !== 'string' || item.id === '' || seen[item.id]) item.id = uid();
+        seen[item.id] = true;
+        if (item.active !== false) item.active = true;
+        copy.push(item);
+      }
+      if (status.readOnly) return persist(data);
+      var next = clone(data);
+      next.settings.allowances = copy;
+      var r = persist(next);
+      if (!r.ok) return r;
+      notify({ type: 'settings', collection: 'settings', id: '' });
+      return { ok: true, value: clone(copy) };
+    }
+
     // ---- 내 정보(profile) ----
     function getProfile() { return clone(data.profile); }
 
@@ -423,6 +452,8 @@
       remove: remove,
       getSettings: getSettings,
       setSettings: setSettings,
+      getAllowances: getAllowances,
+      setAllowances: setAllowances,
       getProfile: getProfile,
       setProfile: setProfile,
       clearProfile: clearProfile,

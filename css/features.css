@@ -1,0 +1,59 @@
+/* 설정 구역, 홈 메뉴, 빠른 입력 칩, 추가 보험료, 내역 파일 가져오기 모양. 색은 style.css 변수를 그대로 써서 밝은·어두운 모드에서 함께 바뀌어요. */
+
+/* ---- 입력 창(시트)은 글자를 읽고 쓰는 곳이라 불투명하게(뒤 화면 글자가 비치면 읽기 어려워요) ---- */
+.sheet { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ---- 설정: 구역 바로가기 칩 + 접고 펴는 구역 ---- */
+.chipnav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.chipnav .btn { min-width: 0; }
+.setsec { margin: 0 0 12px; }
+.setsec > summary {
+  cursor: pointer; min-height: 52px; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  padding: 8px 14px; border-radius: var(--r-card, 20px); background: var(--glass-bg, var(--surface)); border: 1px solid var(--glass-border, var(--line));
+  list-style-position: inside;
+}
+.setsec[open] > summary { border-bottom-left-radius: 8px; border-bottom-right-radius: 8px; margin-bottom: 8px; }
+.setsec .sectitle { font-weight: 700; font-size: 17px; }
+.setsec > summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* ---- 알바처 추가 보험료 입력 ---- */
+.extrabox { display: grid; gap: 8px; margin: 6px 0; }
+.extrarow { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.extrarow input, .extrarow select { min-width: 0; width: 100%; }
+@media (max-width: 440px) { .extrarow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .extrarow .btn { grid-column: 1 / -1; } }
+
+/* ---- 빠른 선택 입력 ---- */
+.chips, .quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0; }
+.chipbtn {
+  min-height: 44px; padding: 6px 14px; border-radius: var(--r-chip, 22px); cursor: pointer; font-weight: 600;
+  border: 1px solid var(--field); background: var(--surface); color: var(--text);
+}
+.chipbtn[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+.chipbtn.ghost { background: transparent; border-color: var(--line); color: var(--muted); }
+.chipbtn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.savesum { margin: 6px 0 0; font-weight: 700; }
+
+/* ---- 홈 바로가기 목록 ---- */
+.menugroup { margin: 4px 0; }
+.menugroup > summary { cursor: pointer; min-height: 44px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; padding: 0 2px; }
+.menugroup > summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.menugroup[open] > summary { margin-bottom: 4px; }
+.menugrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.menubtn {
+  min-height: 56px; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0;
+  padding: 8px 12px; border-radius: var(--r-btn, 16px); cursor: pointer;
+  border: 1px solid var(--line); background: var(--glass-bg-strong, var(--surface)); color: var(--text);
+}
+.menubtn .t { font-weight: 700; overflow-wrap: anywhere; }
+.menubtn:active { transform: translateY(1px); }
+.menubtn:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* ---- 내역 파일(CSV) 가져오기 ---- */
+.csvlist { display: grid; gap: 8px; margin: 8px 0 12px; max-height: 50vh; overflow-y: auto; }
+.csvrow { padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-field, 14px); background: var(--surface); display: grid; gap: 6px; }
+.csvrow.dup { opacity: .7; }
+.csvrow .amt { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.csvrow input[type="checkbox"] { width: 22px; height: 22px; flex: 0 0 auto; }
+.csvrow select { min-width: 0; max-width: 100%; }
+
+@media (prefers-reduced-motion: reduce) { .menubtn:active { transform: none; } }

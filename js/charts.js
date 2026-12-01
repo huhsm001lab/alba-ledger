@@ -35,6 +35,29 @@
     return items;
   }
 
+  // ---------- 1-2. 돈 배터리 ----------
+  // 받은 돈을 100%로 보고, 쓰고(빠지고) 저축하면(옮겨 가면) 줄어드는 '남은 돈'을 배터리로 보여 줘요.
+  // 단계(level): good(60%~) / ok(30~59%) / low(10~29%) / critical(1~9%) / empty(0원) / deficit(적자) / none(받은 돈 없음)
+  var BATTERY_MESSAGE = {
+    none: '받은 돈을 먼저 적으면 배터리가 채워져요',
+    good: '든든해요! 배터리가 넉넉해요',
+    ok: '아직 여유 있어요',
+    low: '슬슬 아껴 써야 해요',
+    critical: '거의 방전이에요! 이번 달은 아껴 써요',
+    empty: '방전됐어요. 남은 돈이 0원이에요',
+    deficit: '방전이에요. 쓴 돈과 저축이 받은 돈보다 많아요'
+  };
+  function batteryData(sum) {
+    var income = sum.income, remaining = sum.remaining;
+    var b = { income: income, spent: sum.expense, saved: sum.saving, remaining: remaining, pct: 0, level: 'none', over: 0 };
+    if (!(income > 0)) return b;                       // 받은 돈이 없으면 비율을 구할 수 없어요
+    if (remaining < 0) { b.level = 'deficit'; b.over = -remaining; return b; }
+    if (remaining === 0) { b.level = 'empty'; return b; }
+    b.pct = Math.min(100, Math.max(1, Math.round(remaining * 100 / income)));   // 남아 있으면 최소 1%로 보여요
+    b.level = b.pct >= 60 ? 'good' : b.pct >= 30 ? 'ok' : b.pct >= 10 ? 'low' : 'critical';
+    return b;
+  }
+
   // ---------- 2. 도넛 ----------
   // 지출만. 큰 순서로 4개 + '그 밖'. 비율은 합이 정확히 100이 되도록 큰 나머지 방식으로 정수 반올림.
   function donutData(sum) {
@@ -108,7 +131,7 @@
     return d;
   }
 
-  var api = { barsData: barsData, donutData: donutData, flowData: flowData, monotonePath: monotonePath, MIN_FLOW_DAYS: MIN_FLOW_DAYS, MAX_SLICES: MAX_SLICES };
+  var api = { barsData: barsData, batteryData: batteryData, BATTERY_MESSAGE: BATTERY_MESSAGE, donutData: donutData, flowData: flowData, monotonePath: monotonePath, MIN_FLOW_DAYS: MIN_FLOW_DAYS, MAX_SLICES: MAX_SLICES };
   Alba.charts = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (typeof document === 'undefined') return;
@@ -124,6 +147,39 @@
     return e;
   }
   var SLICE_VARS = ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5'];
+
+  // 손으로 그린 듯한 돈 배터리. 남은 돈 %는 배터리 가운데 알약 모양 칸에 크게 보여 줘요(글자 대비 확보).
+  function batteryBlock(sum) {
+    var b = batteryData(sum);
+    var box = h('div', { class: 'chart-block battery-block' }, h('h3', { text: '이번 달 돈 배터리' }));
+    var IW = 230;                                                    // 안쪽 칸 너비(눈금 단위)
+    var label = b.level === 'none' ? '돈 배터리: 아직 받은 돈이 없어요.'
+      : '돈 배터리: ' + (b.level === 'deficit' ? '적자 ' + ui().won(b.over) : '남은 돈 ' + b.pct + '%') + '. ' +
+        BATTERY_MESSAGE[b.level] + '. 받은 돈 ' + ui().won(b.income) + ', 쓴 돈 ' + ui().won(b.spent) + ', 저축 ' + ui().won(b.saved) + ', 남은 돈 ' + ui().won(b.remaining) + '.';
+    var s = svg('svg', { viewBox: '0 0 300 116', role: 'img', class: 'battery lvl-' + b.level, 'aria-label': label });
+    var defs = svg('defs'), f = svg('filter', { id: 'alba-sketch', x: '-10%', y: '-25%', width: '120%', height: '150%' });
+    f.appendChild(svg('feTurbulence', { type: 'fractalNoise', baseFrequency: '0.03', numOctaves: '2', seed: '4', result: 'n' }));
+    f.appendChild(svg('feDisplacementMap', { in: 'SourceGraphic', in2: 'n', scale: '3', xChannelSelector: 'R', yChannelSelector: 'G' }));
+    defs.appendChild(f); s.appendChild(defs);
+    var sk = svg('g', { filter: 'url(#alba-sketch)' });
+    sk.appendChild(svg('rect', { x: '18', y: '28', width: String(IW), height: '60', rx: '10', class: 'btrack' }));
+    if (b.pct > 0) sk.appendChild(svg('rect', { x: '18', y: '28', width: '0', height: '60', rx: '10', class: 'bfill', style: 'width:' + r1(IW * b.pct / 100) + 'px' }));
+    sk.appendChild(svg('rect', { x: '8', y: '18', width: '250', height: '80', rx: '18', class: 'bbody' }));      // 몸통 테두리
+    sk.appendChild(svg('rect', { x: '262', y: '44', width: '20', height: '28', rx: '6', class: 'bcap' }));        // 배터리 머리
+    s.appendChild(sk);
+    s.appendChild(svg('rect', { x: '88', y: '44', width: '110', height: '30', rx: '15', class: 'bpill' }));
+    s.appendChild(svg('text', { x: '143', y: '66', 'text-anchor': 'middle', class: 'bpct' }, b.level === 'none' ? '—' : b.level === 'deficit' ? '적자' : b.pct + '%'));
+    box.appendChild(s);
+    box.appendChild(h('p', { class: 'battery-msg lvl-' + b.level, text: BATTERY_MESSAGE[b.level] }));
+    if (b.level !== 'none') {
+      box.appendChild(h('div', { class: 'statrow stat3' },
+        h('div', { class: 'stat' }, h('div', { class: 'small muted', text: '받은 돈' }), h('div', { class: 'big2', text: '+' + ui().won(b.income) })),
+        h('div', { class: 'stat' }, h('div', { class: 'small muted', text: '쓴 돈' }), h('div', { class: 'big2', text: '−' + ui().won(b.spent) })),
+        h('div', { class: 'stat' }, h('div', { class: 'small muted', text: '저축' }), h('div', { class: 'big2', text: ui().won(b.saved) })),
+        h('div', { class: 'stat' }, h('div', { class: 'small muted', text: b.level === 'deficit' ? '모자란 돈' : '남은 돈' }), h('div', { class: 'big2', text: ui().won(b.level === 'deficit' ? b.over : b.remaining) }))));
+    }
+    return box;
+  }
 
   function barsBlock(sum) {
     var box = h('div', { class: 'chart-block' }, h('h3', { text: '이번 달 받은 돈 · 쓴 돈 · 저축' }));
@@ -230,7 +286,7 @@
       box.appendChild(h('p', { class: 'empty', text: '수입·지출·저축을 적으면 그래프가 여기에 나타나요.' }));
       return box;
     }
-    box.appendChild(barsBlock(sum));
+    box.appendChild(batteryBlock(sum));
     box.appendChild(donutBlock(sum));
     box.appendChild(flowBlock(data, ym));
     var foot = '남은 돈 = 받은 돈 − 쓴 돈 − 저축. 알바 부분은 일한 달 기준 예상치예요.';

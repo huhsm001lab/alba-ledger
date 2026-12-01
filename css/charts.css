@@ -50,3 +50,23 @@
 .charts .chart-table caption { text-align: left; padding: 4px 0; }
 .charts .chart-table th, .charts .chart-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: right; }
 .charts .chart-table th:first-child, .charts .chart-table td:first-child { text-align: left; }
+
+/* ---------- 돈 배터리: 손으로 그린 느낌 + 빠지고 채워지는 움직임 ---------- */
+.charts .battery { width: 100%; max-width: 360px; height: auto; display: block; margin: 4px auto 0; }
+.charts .bbody, .charts .bcap { fill: none; stroke: var(--text); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.charts .bcap { fill: var(--text); }
+.charts .btrack { fill: var(--track); }
+.charts .bfill { fill: var(--chart-2); animation: batteryDrain 1.1s cubic-bezier(.2, .8, .2, 1) both; }
+.charts .battery.lvl-low .bfill { fill: var(--chart-3); }
+.charts .battery.lvl-critical .bfill { fill: var(--money-out); animation: batteryDrain 1.1s cubic-bezier(.2, .8, .2, 1) both, batteryPulse 2.2s ease-in-out 1.2s infinite; }
+@keyframes batteryDrain { from { width: 230px; } }
+@keyframes batteryPulse { 50% { opacity: .55; } }
+.charts .bpill { fill: var(--surface); stroke: var(--text); stroke-width: 2.5; }
+.charts .battery text.bpct { fill: var(--text); font-size: 20px; font-weight: 700; font-family: inherit; font-variant-numeric: tabular-nums; }
+.charts .battery-msg { text-align: center; font-weight: 700; margin: 6px 0 10px; }
+.charts .battery-msg.lvl-critical, .charts .battery-msg.lvl-empty, .charts .battery-msg.lvl-deficit { color: var(--money-out); }
+.charts .stat3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.charts .stat3 .stat { min-width: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .charts .bfill, .charts .battery.lvl-critical .bfill { animation: none; }
+}

@@ -11,6 +11,7 @@
   var isNode = (typeof require === 'function' && typeof module !== 'undefined');
   var rates = isNode ? require('./rates.js') : Alba.rates;
   var tax = isNode ? require('./tax.js') : Alba.tax;
+  var extras = isNode ? require('./extras.js') : Alba.extras;   // 알바처별 추가 보험료(직접 입력)
 
   // ---------- 날짜 도우미 ----------
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
@@ -146,7 +147,8 @@
       (perJob[s.jobId] = perJob[s.jobId] || []).push({ shift: copy, minutes: shiftMinutes(copy) });
     });
 
-    var total = { gross: 0, net: 0, taxNational: 0, taxLocal: 0, insurance: 0, unconfirmed: false };
+    // extra / netAfterExtra: 사용자가 직접 입력한 추가 보험료와 그것까지 뺀 실수령(세금 결과 result 에는 섞지 않아요)
+    var total = { gross: 0, net: 0, taxNational: 0, taxLocal: 0, insurance: 0, unconfirmed: false, extra: 0, netAfterExtra: 0 };
 
     jobs.forEach(function (job) {
       var list = perJob[job.id];
@@ -206,10 +208,14 @@
       total.taxLocal += by.local;
       total.insurance += by.insurance;
       if (by.unconfirmed) total.unconfirmed = true;
+      var ex = extras.compute(job, gross);
+      total.extra += ex.total;
+      total.netAfterExtra += result.net - ex.total;
 
       byJob.push({
         jobId: job.id, incomeType: job.incomeType, shiftCount: list.length,
-        minutes: minutes, hours: round2(minutes), gross: gross, result: result, days: days
+        minutes: minutes, hours: round2(minutes), gross: gross, result: result, days: days,
+        extra: ex, netAfterExtra: result.net - ex.total
       });
     });
 

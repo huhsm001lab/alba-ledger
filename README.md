@@ -19,6 +19,15 @@
 - 혜택 카드 4종: 3.3% 환급 신고, 근로장려금, 월세 세액공제, 중소기업 취업 청년 소득세 감면
 - 신고·신청 일정을 캘린더에 자동 표시
 
+**3단계 일부**
+- **돈 배터리**: 홈에서 받은 돈 대비 남은 돈을 배터리로 보여 줘요(쓰면 방전, 받으면 충전)
+- **용돈** 소득 유형: 알바와 함께 쓰고, 세금·혜택 판정 소득에는 넣지 않아요
+- 알바처별 **추가 보험료(직접 입력)**: 앱이 모르는 공제를 "사용자 입력"으로 따로 계산해요
+- **지출 빠른 선택 입력**: 카테고리 칩, 금액 더하기, 날짜 칩, 최근 내역 다시 넣기
+- 설정 **구역 정리**와 홈 **바로가기 메뉴**, 밝은·어두운 **테마**
+- **은행·카드 내역 파일(CSV) 가져오기**: 이 기기 안에서만 읽고 계좌는 연결하지 않아요(실제 은행 파일로는 아직 충분히 시험하지 못했어요)
+- 혜택 탭의 **2027년 달라지는 점**(확정 수준 배지, 참고용)
+
 ## ⚠️ 꼭 읽어 주세요
 
 - **세금·혜택 정보는 참고용입니다.** 법·제도는 해마다 바뀝니다. 최종 확인은 국세청 홈택스와 지자체에서 해 주세요. 법률·세무 자문이 아닙니다.
@@ -45,6 +54,12 @@ node tests/payroll.test.js
 node tests/store.v2.test.js
 node tests/yearly.test.js
 node tests/benefits.test.js
+node tests/contrast.test.js
+node tests/charts.test.js
+node tests/upcoming.test.js
+node tests/extras.test.js
+node tests/integration3.test.js
+node tests/importCsv.test.js
 ```
 
 ## 폴더 구성

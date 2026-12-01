@@ -37,7 +37,17 @@
       tb.appendChild(row(it.label, it.amount == null ? '미반영' : (it.amount === 0 ? ui().won(0) : '−' + ui().won(it.amount)), { tag: ui().KIND_TAG[it.kind], unconf: it.amount == null }));
     });
     tb.appendChild(row('예상 실수령', ui().won(j.result.net), { total: true }));
+    // 사용자가 직접 입력한 추가 보험료(세금 결과와 따로 계산, 앱이 요율을 알지 못해요)
+    if (j.extra && j.extra.items.length) {
+      j.extra.items.forEach(function (it) {
+        tb.appendChild(row(it.label || '(이름 없음)', it.amount == null ? '미입력' : (it.amount === 0 ? ui().won(0) : '−' + ui().won(it.amount)),
+          { tag: '사용자 입력', unconf: it.amount == null }));
+      });
+      tb.appendChild(row('추가 보험료까지 뺀 실수령', ui().won(j.netAfterExtra), { total: true }));
+    }
     tbl.appendChild(tb);
+    if (j.extra && j.extra.exceedsGross) card.appendChild(h('div', { class: 'notice warn', text: '추가 보험료가 세전 금액보다 커요. 입력한 값이 맞는지 확인해 주세요. (앱은 입력값을 몰래 바꾸지 않아요)' }));
+    if (j.extra && j.extra.invalid) card.appendChild(h('div', { class: 'notice warn', text: '값이 잘못된 추가 보험료 항목이 있어서 계산에서 뺐어요. 설정 > 알바처에서 고쳐 주세요.' }));
     card.appendChild(tbl);
     if (by.unconfirmed) card.appendChild(h('p', { class: 'unconf' }, ui().lowerBadge(), ' 미반영 항목이 있어서 실제 받는 돈은 이보다 적을 수 있어요.'));
     card.appendChild(ui().taxBar(j.gross, by.national, by.local, by.insurance, j.result.net, by.unconfirmed));
@@ -131,6 +141,10 @@
     tb.appendChild(row('지방세(지방소득세)', '−' + ui().won(t.taxLocal) + uncTxt));
     tb.appendChild(row('4대보험', '−' + ui().won(t.insurance)));
     tb.appendChild(row('예상 실수령', ui().won(t.net), { total: true }));
+    if (t.extra > 0) {   // 직접 입력한 추가 보험료가 있으면 알바처 카드와 같은 숫자로 맞춰 보여요
+      tb.appendChild(row('추가 보험료(직접 입력)', '−' + ui().won(t.extra), { tag: '사용자 입력' }));
+      tb.appendChild(row('추가 보험료까지 뺀 실수령', ui().won(t.netAfterExtra), { total: true }));
+    }
     tbl.appendChild(tb); tc.appendChild(tbl);
     if (t.unconfirmed) tc.appendChild(h('p', { class: 'unconf' }, ui().lowerBadge(), ' 아직 반영하지 못한 항목이 있어요. 실제 받는 돈은 이보다 적을 수 있어요.'));
     tc.appendChild(ui().taxBar(t.gross, t.taxNational, t.taxLocal, t.insurance, t.net, t.unconfirmed));
@@ -144,7 +158,7 @@
       if (inp.value.trim() === '') return;
       var a = ui().parseAmount(inp.value, { min: 0 });
       if (!a.ok) { cmpField.setError(a.text); return; }
-      var diff = a.value - t.net;
+      var diff = a.value - (t.extra > 0 ? t.netAfterExtra : t.net);   // 추가 보험료가 있으면 그것까지 뺀 값과 비교
       res.textContent = diff === 0 ? '앱 예상 실수령과 같아요.' : (diff > 0 ? '앱 예상보다 ' + ui().won(diff) + ' 많아요.' : '앱 예상보다 ' + ui().won(-diff) + ' 적어요.') +
         ' 차이가 크면 설정 탭의 요율·반올림을 급여명세서와 맞춰 보세요.';
     });

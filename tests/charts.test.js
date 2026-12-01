@@ -85,5 +85,33 @@ t('monotonePath: 점이 없거나 하나여도 오류 없음', function () {
   eq(charts.monotonePath([]), ''); eq(charts.monotonePath([[3, 4]]), 'M3 4');
 });
 
+t('batteryData: 남은 돈 비율과 단계', function () {
+  eq(charts.batteryData({ income: 100000, expense: 20000, saving: 0, remaining: 80000 }).level, 'good');
+  eq(charts.batteryData({ income: 100000, expense: 50000, saving: 0, remaining: 50000 }).level, 'ok');
+  eq(charts.batteryData({ income: 100000, expense: 80000, saving: 0, remaining: 20000 }).level, 'low');
+  var c = charts.batteryData({ income: 100000, expense: 99000, saving: 0, remaining: 1000 });
+  eq(c.level, 'critical'); eq(c.pct, 1);
+});
+t('batteryData: 경계값(60%, 30%, 10%)과 0.4%도 최소 1%', function () {
+  eq(charts.batteryData({ income: 100, expense: 40, saving: 0, remaining: 60 }).level, 'good');
+  eq(charts.batteryData({ income: 100, expense: 70, saving: 0, remaining: 30 }).level, 'ok');
+  eq(charts.batteryData({ income: 100, expense: 90, saving: 0, remaining: 10 }).level, 'low');
+  var tiny = charts.batteryData({ income: 1000000, expense: 996000, saving: 0, remaining: 4000 });
+  eq(tiny.pct, 1); eq(tiny.level, 'critical');
+});
+t('batteryData: 0원·적자·받은 돈 없음', function () {
+  eq(charts.batteryData({ income: 50000, expense: 50000, saving: 0, remaining: 0 }).level, 'empty');
+  var d = charts.batteryData({ income: 50000, expense: 40000, saving: 20000, remaining: -10000 });
+  eq(d.level, 'deficit'); eq(d.over, 10000); eq(d.pct, 0);
+  eq(charts.batteryData({ income: 0, expense: 3000, saving: 0, remaining: -3000 }).level, 'none');
+});
+t('batteryData: 저축도 남은 돈에서 빠진 값을 그대로 사용(월 요약과 같음)', function () {
+  var b = charts.batteryData({ income: 100000, expense: 30000, saving: 20000, remaining: 50000 });
+  eq(b.pct, 50); eq(b.saved, 20000);
+});
+t('BATTERY_MESSAGE: 모든 단계에 문구가 있어요', function () {
+  ['none', 'good', 'ok', 'low', 'critical', 'empty', 'deficit'].forEach(function (k) { ok(charts.BATTERY_MESSAGE[k] && charts.BATTERY_MESSAGE[k].length > 3, k); });
+});
+
 console.log('\n통과 ' + pass + ' / 실패 ' + fail);
 process.exit(fail ? 1 : 0);

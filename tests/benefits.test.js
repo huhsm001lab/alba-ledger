@@ -40,7 +40,7 @@ test('3 monthlyRent null -> unknown', function () {
 test('4 소득 8천만 -> check(unlikely 아님), then 검사 안 함', function () {
   var r = ev('rentCredit', { incomeUpper: 80000000 });
   assert.strictEqual(r.status, 'check');
-  assert.ok(reasonHas(r, '경비를 빼면 기준 아래일 수도 있어요'));
+  assert.ok(reasonHas(r, '경비를 빼면 확인해 볼 수 있는 범위일 수도 있어요'));
   assert.ok(!reasonHas(r, '앱에 기록하지 않은 다른 소득'));
 });
 test('5 69,999,999 -> maybe', function () { assert.strictEqual(ev('rentCredit', { incomeUpper: 69999999 }).status, 'maybe'); });

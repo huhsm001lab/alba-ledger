@@ -282,7 +282,7 @@
     box.appendChild(roundingCard(data));
     box.appendChild(backupCard());
     box.appendChild(h('section', { class: 'card' }, h('h2', { text: '개인정보 안내' }),
-      h('p', { class: 'small', text: '메모와 이름 칸에 주민등록번호·계좌번호·비밀번호는 입력하지 마세요. 이 앱은 서버로 아무것도 보내지 않아요.' })));
+      h('p', { class: 'small', text: '메모와 이름 칸에 주민등록번호·계좌번호·비밀번호는 입력하지 마세요. 이 앱은 입력한 데이터를 서버로 보내지 않고, 데이터는 내 브라우저에만 저장돼요. 다만 글꼴을 구글 서버(Google Fonts)에서 불러오기 때문에 이 사이트에 접속하면 구글 서버에도 접속 기록이 남을 수 있어요.' })));
   }
 
   Alba.views.settings = { render: render, openJobForm: openJobForm };

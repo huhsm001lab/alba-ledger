@@ -80,8 +80,8 @@
         },
         {
           fact: 'incomeUpper', op: 'lt', value: 22000000, onFail: 'check',
-          reasonPass: '앱에 기록된 소득만 보면 기준(2,200만원 미만) 아래예요. 다만 앱 밖 소득·비과세·경비와 기준 연도(2025년 소득)를 확인해야 해요.',
-          reasonFail: '앱 기록 합계가 기준(2,200만원 미만) 이상이에요. 경비를 빼면 기준 아래일 수도 있어요.',
+          reasonPass: '입력된 정보로는 확인해 볼 수 있는 범위예요(기준 2,200만원 미만). 앱 밖 소득·비과세·경비·기준 연도(2025년 소득)는 직접 확인해야 해요.',
+          reasonFail: '앱 기록 합계가 기준(2,200만원 미만) 이상이에요. 경비를 빼면 확인해 볼 수 있는 범위일 수도 있어요.',
           missingText: '올해 근무를 기록하면 소득 기준을 살펴볼 수 있어요.',
           then: [
             {
@@ -128,8 +128,8 @@
         },
         {
           fact: 'incomeUpper', op: 'lt', value: 70000000, onFail: 'check',
-          reasonPass: '앱에 기록된 소득만 보면 기준(총급여 8,000만원 이하·종합소득금액 7,000만원 이하 중 앱은 작은 쪽 사용) 아래예요. 다만 앱 밖 소득·비과세·경비와 기준 연도(2026년 소득)를 확인해야 해요.',
-          reasonFail: '앱 기록 합계가 기준(종합소득금액 7,000만원) 이상이에요. 경비를 빼면 기준 아래일 수도 있어요.',
+          reasonPass: '입력된 정보로는 확인해 볼 수 있는 범위예요(총급여 8,000만원 이하·종합소득금액 7,000만원 이하 중 앱은 작은 쪽 사용). 앱 밖 소득·비과세·경비·기준 연도(2026년 소득)는 직접 확인해야 해요.',
+          reasonFail: '앱 기록 합계가 기준(종합소득금액 7,000만원) 이상이에요. 경비를 빼면 확인해 볼 수 있는 범위일 수도 있어요.',
           missingText: '올해 근무를 기록하면 소득 기준을 살펴볼 수 있어요.',
           then: [
             {
@@ -154,7 +154,8 @@
         '낸 세금에서 빼 주는 방식이라 낸 세금 범위 안에서 받는 방식으로 알려져 있어요(홈택스에서 확인해 주세요).'
       ],
       applyInfo: '신청 방법과 시기는 홈택스에서 확인해 주세요.',
-      maxAmountText: '낸 월세(연 1,000만원까지)의 17% 또는 15%를 공제해요(총급여 5,500만원 이하 17%, 8,000만원 이하 15%). 최대 공제액은 170만원 또는 150만원이에요.'
+      maxAmountText: '낸 월세(1년에 최대 1,000만원까지)의 15~17%를 세금에서 빼 줘요(최대 170만원 또는 150만원). 예시: 1년에 월세 600만원을 냈고 17% 구간이면 600만원의 17%인 102만원이에요(참고용 계산).',
+      maxAmountDetail: '구간 기준: 총급여 5,500만원 이하는 17%, 8,000만원 이하는 15%예요. 정확한 구간은 국세청 안내에서 확인해 주세요.'
     },
     {
       id: 'smeYouth',
@@ -266,7 +267,57 @@
       reason: '지금은 어떤 판단에도 쓰지 않아요.' }
   ];
 
+  // ---------- 2027년 달라지는 점 (참고용 안내, 판정·계산에는 쓰지 않아요) ----------
+  // 2026-12-01에 공식 자료(고용노동부·보건복지부·기획재정부·국세청·정책브리핑)로 다시 확인한 내용이에요.
+  // status: law=고시·법으로 정해짐 / report=보도 기준(고시 원문 미확인) / proposal=정부안(국회 통과 미확인) / unknown=확인 못 함
+  // 정부안(proposal) 숫자는 RULES(판정 규칙)에 절대 넣지 않아요. 국회에서 확정된 걸 확인한 뒤에 RULES 를 고쳐요.
+  var UPCOMING_CHECKED = '2026-12-01';
+  var UPCOMING_STATUS = {
+    law: { icon: '●', label: '고시·법으로 정해졌어요' },
+    report: { icon: '◐', label: '보도 기준이에요 (고시 원문은 확인 못 함)' },
+    proposal: { icon: '▲', label: '정부안이에요 (국회 통과는 확인 못 함)' },
+    unknown: { icon: '?', label: '확인하지 못했어요' }
+  };
+  var UPCOMING = [
+    { id: 'minWage2027', title: '2027년 최저임금', status: 'law', effective: '2027년 1월 1일부터',
+      plain: '시간당 10,700원이에요. 2026년(10,320원)보다 3.7% 올랐어요. 한 주 40시간(월 209시간) 기준으로 월급으로 바꾸면 2,236,300원이에요.',
+      appUse: '앱은 시급을 직접 입력받아서 이 금액을 계산에 쓰지 않아요.', sourceType: 'official',
+      sourceUrls: ['https://www.moel.go.kr/news/enews/report/enewsView.do?news_seq=19744', 'https://www.korea.kr/news/policyNewsView.do?newsId=148969730'] },
+    { id: 'pension2027', title: '국민연금 보험료율', status: 'law', effective: '2027년 1월 1일부터',
+      plain: '2026년 9.5%에서 2027년 10%로 올라요. 해마다 0.5%p씩 올라 2033년에 13%가 돼요. 회사와 반반 내는 직장인이면 내 몫은 4.75%에서 5% 정도로 올라요.',
+      appUse: '앱의 4대보험 계산은 아직 2026년 요율(국민연금 4.75%)이에요.', sourceType: 'official',
+      sourceUrls: ['https://www.korea.kr/news/policyNewsView.do?newsId=148957270', 'https://mohw.go.kr/board.es?act=view&bid=0027&list_no=1485039&mid=a10503010100&nPage=1'] },
+    { id: 'health2027', title: '건강보험료율', status: 'report', effective: '2027년',
+      plain: '2027년에도 7.19%로 그대로라고 보도됐어요. 고시 원문은 아직 확인하지 못했어요.',
+      appUse: '앱은 2026년 요율(내 몫 3.595%)로 계산해요.', sourceType: 'official',
+      sourceUrls: ['https://www.korea.kr/news/policyNewsView.do?newsId=148971715'] },
+    { id: 'insurance2027', title: '고용보험 · 장기요양보험', status: 'unknown', effective: '2027년',
+      plain: '2027년 요율은 확인하지 못했어요. 장기요양보험은 2026년 요율이 0.9448%로 안내되지만, 어디에 곱하는지(건강보험료인지 월급인지) 확인하지 못해서 앱은 계산하지 않고 "미반영"으로 보여 줘요.',
+      appUse: '고용보험은 2026년 요율(내 몫 0.9%)로 계산해요.', sourceType: 'official',
+      sourceUrls: ['https://www.4insure.or.kr/pbiz/ntcn/inscSmlCalcView.do'] },
+    { id: 'eitc2027', title: '근로장려금 기준 변경안', status: 'proposal', effective: '2027년 9월 신청분부터 적용하는 안',
+      plain: '단독가구 소득 기준이 2,200만원 미만에서 2,600만원 미만으로, 최대 지급액이 165만원에서 180만원으로 오르는 안이에요. 국회에서 통과됐는지는 확인하지 못했어요.',
+      appUse: '앱의 근로장려금 안내는 지금 제도(2,200만원 · 165만원) 기준 그대로예요.', sourceType: 'official',
+      sourceUrls: ['https://www.korea.kr/multi/visualNewsView.do?newsId=148969661', 'https://www.korea.kr/news/policyNewsView.do?newsId=148969870'] },
+    { id: 'rent2027', title: '월세 세액공제 변경안', status: 'proposal', effective: '2027년 이후 적용하는 안',
+      plain: '공제 대상 월세 한도를 1년에 1,000만원에서 1,200만원으로 늘리고, 15~34세 청년에게는 소득과 관계없이 17%를 적용하는 안이 들어 있어요. 국회 통과 여부와 자세한 조건은 확인하지 못했어요.',
+      appUse: '앱의 월세 세액공제 안내는 지금 제도(한도 1,000만원) 기준 그대로예요.', sourceType: 'official',
+      sourceUrls: ['https://www.korea.kr/news/policyNewsView.do?newsId=148969870'] },
+    { id: 'sme2027', title: '중소기업 취업 청년 소득세 감면', status: 'unknown', effective: '취업 기한 2026년 12월 31일 (조문 기준)',
+      plain: '조문에는 2026년 12월 31일까지 취업한 경우가 대상으로 적혀 있어요. 그 뒤에 연장되는지는 확인하지 못했어요. 2025년 2월 28일 이후 취업분부터는 감면에서 빠진 업종도 있어요.',
+      appUse: '앱은 취업 시기를 직접 확인하라는 안내만 보여 줘요.', sourceType: 'official',
+      sourceUrls: ['https://www.nts.go.kr/nts/cm/cntnts/cntntsView.do?mi=40632&cntntsId=239023', 'https://www.law.go.kr/LSW//lsLawLinkInfo.do?chrClsCd=010202&lsJoLnkSeq=1000852480&lsId=001584&print=print'] }
+  ];
+  var RATE_NOTICE = {
+    fromYm: '2027-01',
+    text: '2027년부터 최저임금과 국민연금 요율이 바뀌어요. 이 앱은 아직 2026년 요율로 계산하니, 2027년 달의 4대보험·세금 결과는 실제와 다를 수 있어요.'
+  };
+
   var benefitsData = {
+    UPCOMING: UPCOMING,
+    UPCOMING_STATUS: UPCOMING_STATUS,
+    UPCOMING_CHECKED: UPCOMING_CHECKED,
+    RATE_NOTICE: RATE_NOTICE,
     RULES: RULES,
     SCHEDULE: SCHEDULE,
     PROFILE_FIELDS: PROFILE_FIELDS,

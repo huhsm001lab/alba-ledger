@@ -1,0 +1,52 @@
+/* 홈 그래프(js/charts.js) 모양. 색은 style.css 의 변수를 그대로 써서 밝은·어두운 모드에서 함께 바뀌어요. */
+.charts .chart-block { margin: 14px 0 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.charts .chart-block:first-of-type { border-top: 0; padding-top: 0; }
+.charts h3 { font-size: 15px; margin: 0 0 8px; }
+
+/* 막대: 값은 글자로 먼저, 막대는 보조 */
+.charts .barrow { margin: 8px 0; }
+.charts .bartop { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+.charts .bartop .val { font-variant-numeric: tabular-nums; }
+.charts .track { height: 14px; border-radius: 999px; background: var(--track); overflow: hidden; margin-top: 4px; }
+.charts .fill { display: block; height: 100%; border-radius: 999px; }
+.charts .fill.income { background: var(--money-in); }
+.charts .fill.expense { background: var(--money-out); }
+.charts .fill.saving { background: var(--chart-2); }
+
+/* 도넛 */
+.charts .donut-wrap { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.charts .donut { width: 132px; height: 132px; flex: 0 0 auto; transform: rotate(0deg); }
+.charts .donut-bg { stroke: var(--track); }
+.charts .legend { list-style: none; margin: 0; padding: 0; flex: 1 1 230px; min-width: 0; }   /* 좁은 화면에서는 도넛 아래로 내려가요 */
+.charts .legend .grow { min-width: 3.4em; overflow-wrap: normal; word-break: keep-all; }     /* 글자가 한 글자씩 끊기지 않게 */
+.charts .legend li { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 14px; border-bottom: 1px solid var(--line); }
+.charts .legend li:last-child { border-bottom: 0; }
+.charts .legend .sw { width: 12px; height: 12px; border-radius: 4px; flex: 0 0 auto; }
+.charts .legend .pct { font-weight: 700; min-width: 3.2em; text-align: right; }
+.charts .legend .amt { font-size: 13px; min-width: 5.5em; text-align: right; }
+
+/* 흐름 곡선: 선 모양(실선·점선)과 끝 라벨로 구분 */
+.charts .flowsvg { width: 100%; height: auto; display: block; }
+.charts .flowsvg .zero { stroke: var(--field); stroke-width: 1; stroke-dasharray: 2 3; }
+.charts .flowsvg .area { fill: var(--money-out); opacity: .12; stroke: none; }
+.charts .line { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.charts .line.spend { stroke: var(--money-out); }
+.charts .line.rem { stroke: var(--money-in); stroke-dasharray: 6 4; }
+.charts .dot.spend { fill: var(--money-out); }
+.charts .dot.rem { fill: var(--money-in); }
+.charts .flowsvg text { font-size: 12px; fill: var(--text); font-family: inherit; }
+.charts .flowsvg .tick { fill: var(--muted); }
+.charts .flowsvg .endlabel { font-weight: 700; }
+.charts .legend2 { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; margin: 4px 0 0; }
+.charts .legend2 .sample { vertical-align: middle; width: 28px; height: 8px; }
+.charts .statrow { display: flex; gap: 12px; flex-wrap: wrap; }
+.charts .stat { flex: 1 1 140px; padding: 10px 12px; border-radius: var(--r-field, 14px); background: var(--track); }
+.charts .big2 { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* 표 보기 */
+.charts .chart-details { margin-top: 8px; }
+.charts .chart-details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
+.charts .chart-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.charts .chart-table caption { text-align: left; padding: 4px 0; }
+.charts .chart-table th, .charts .chart-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: right; }
+.charts .chart-table th:first-child, .charts .chart-table td:first-child { text-align: left; }

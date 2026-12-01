@@ -83,13 +83,14 @@
     if (c.maxAmountText) {
       det.appendChild(h('details', { class: 'amount' }, h('summary', { text: '최대 금액 보기' }),
         h('p', { class: 'wrap-text', text: c.maxAmountText }),
+        c.maxAmountDetail ? h('details', { class: 'amount-detail' }, h('summary', { text: '자세히 보기' }), h('p', { class: 'wrap-text small', text: c.maxAmountDetail })) : null,
         h('p', { class: 'small muted', text: c.amountNote })));
     }
     det.appendChild(h('h3', { text: '출처' }));
     det.appendChild(h('div', { class: 'row' }, ui().badge(c.sourceLabel, c.sourceType === 'unofficial' ? 'warn' : 'type')));
     var links = sourceLinks(c.sourceUrls, c.sourceType);
     if (links) det.appendChild(links);
-    det.appendChild(h('p', { class: 'small muted', text: c.baseYear + '년 안내 기준 · ' + c.checkedAt + ' 확인' }));
+    det.appendChild(h('p', { class: 'small muted', text: '자료 조사일 ' + c.checkedAt + ' · 기준: ' + c.baseYear + '년 안내 · 최종 확인은 국세청 공지에서' }));
     if (c.stale) det.appendChild(h('p', { class: 'small unconf', text: '확인 기한(' + c.reviewBy + ')이 지났어요. 최신 기준과 다를 수 있어요.' }));
     return det;
   }
@@ -155,6 +156,24 @@
     return sec;
   }
 
+  // ---------- 2027년 달라지는 점 (참고용, 계산·판단에는 안 쓰여요) ----------
+  function upcomingSection() {
+    var D = Alba.benefitsData, sec = h('details', { class: 'card', open: '' }, h('summary', {}, h('h2', { text: '2027년 달라지는 점' })));
+    sec.appendChild(h('p', { class: 'small muted', text: '참고용이에요. 이 안내는 앱의 계산과 혜택 판단에는 아직 들어가지 않아요(지금은 2026년 기준). 확정 수준을 꼭 같이 확인해 주세요.' }));
+    D.UPCOMING.forEach(function (u) {
+      var st = D.UPCOMING_STATUS[u.status] || D.UPCOMING_STATUS.unknown;
+      var item = h('div', { class: 'item' },
+        h('h3', { class: 'wrap-text', text: u.title }),
+        h('div', { class: 'small' }, h('span', { class: 'badge', text: st.icon + ' ' + st.label }), ' ', h('span', { class: 'muted', text: u.effective })),
+        h('p', { class: 'wrap-text', text: u.plain }),
+        h('p', { class: 'small muted wrap-text', text: '이 앱에서는: ' + u.appUse }));
+      var links = sourceLinks(u.sourceUrls, u.sourceType); if (links) item.appendChild(links);
+      item.appendChild(h('div', { class: 'small muted', text: '자료 조사일 ' + D.UPCOMING_CHECKED + ' · ' + (D.SOURCE_LABEL[u.sourceType] || '') }));
+      sec.appendChild(item);
+    });
+    return sec;
+  }
+
   // 곧 마감 배너(숨기지 않은 일정 중 진행 중이고 30일 이내) — 혜택 탭 맨 위와 홈에서 같이 써요
   function banner() {
     var hit = Alba.benefits.scheduleList(todayStr(), hiddenIds()).filter(function (s) {
@@ -170,6 +189,7 @@
     box.appendChild(Alba.views.tax.block());
     box.appendChild(cardsSection());
     box.appendChild(scheduleSection());
+    box.appendChild(upcomingSection());
     box.appendChild(Alba.views.tax.glossary());
     box.appendChild(h('p', { class: 'footer-note', text: Alba.benefits.FOOTER }));
   }

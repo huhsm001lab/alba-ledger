@@ -93,6 +93,9 @@
     var R = Alba.rates.resolve(data.settings);
     box.appendChild(h('h1', { class: 'page-title', text: '급여' }));
     box.appendChild(ui().monthNav(ym, function (n) { ui().state.ym = n; ui().rerender(); }));
+    // 2027년 달을 보면 아직 2026년 요율로 계산한다는 안내(요율이 바뀌는 시점은 benefitsData.RATE_NOTICE)
+    var rn = Alba.benefitsData && Alba.benefitsData.RATE_NOTICE;
+    if (rn && ym >= rn.fromYm) box.appendChild(h('div', { class: 'notice warn', role: 'status', text: rn.text }));
 
     if (sum.errors && sum.errors.length) {
       var eb = h('div', { class: 'card' }, h('h2', { text: '계산에서 빠진 근무 ' + sum.errors.length + '건' }),

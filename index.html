@@ -3,17 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F8FAFC" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0F172A" media="(prefers-color-scheme: dark)">
+  <script>
+    /* 깜빡임 방지: 저장된 테마를 화면이 그려지기 전에 적용 (실패해도 조용히 넘어감) */
+    try { var t = localStorage.getItem('albaLedger_theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
   <title>알바 가계부</title>
   <meta name="description" content="알바비 세금을 쉽게 풀어 보여 주는 용돈·알바 가계부">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/charts.css">
 </head>
 <body>
   <header class="app-header">
-    <div class="app-title">알바 가계부</div>
-    <div class="app-sub">세금 결과는 모두 예상치예요</div>
+    <div class="app-head-text">
+      <div class="app-title">알바 가계부</div>
+      <div class="app-sub">세금 결과는 모두 예상치예요</div>
+    </div>
+    <button type="button" class="theme-btn" id="theme-toggle" aria-label="테마: 시스템 설정을 따라가요. 누르면 밝게로 바뀌어요" title="테마: 시스템 설정을 따라가요. 누르면 밝게로 바뀌어요"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/><path d="M12 16v4"/></svg></button>
   </header>
 
   <main id="view" class="view" tabindex="-1">
@@ -21,16 +32,17 @@
   </main>
 
   <nav class="tabbar" id="tabbar" aria-label="메인 메뉴">
-    <button type="button" class="tab" data-tab="home">홈</button>
-    <button type="button" class="tab" data-tab="calendar">캘린더</button>
-    <button type="button" class="tab" data-tab="payroll">급여</button>
-    <button type="button" class="tab" data-tab="ledger">가계부</button>
-    <button type="button" class="tab" data-tab="benefits">혜택</button>
-    <button type="button" class="tab" data-tab="settings">설정</button>
+    <button type="button" class="tab" data-tab="home"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg><span class="tab-label">홈</span></button>
+    <button type="button" class="tab" data-tab="calendar"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span class="tab-label">캘린더</span></button>
+    <button type="button" class="tab" data-tab="payroll"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01"/><path d="M18 12h.01"/></svg><span class="tab-label">급여</span></button>
+    <button type="button" class="tab" data-tab="ledger"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6"/><path d="M9 12h6"/><path d="M9 16h4"/></svg><span class="tab-label">가계부</span></button>
+    <button type="button" class="tab" data-tab="benefits"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span class="tab-label">혜택</span></button>
+    <button type="button" class="tab" data-tab="settings"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></svg><span class="tab-label">설정</span></button>
   </nav>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <script src="js/theme.js"></script>
   <script src="js/rates.js"></script>
   <script src="js/tax.js"></script>
   <script src="js/payroll.js"></script>
@@ -41,6 +53,7 @@
   <script src="js/calendar.js"></script>
   <script src="js/payrollView.js"></script>
   <script src="js/ledger.js"></script>
+  <script src="js/charts.js"></script>
   <script src="js/profileView.js"></script>
   <script src="js/taxView.js"></script>
   <script src="js/benefitsView.js"></script>

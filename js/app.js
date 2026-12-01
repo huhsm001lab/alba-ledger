@@ -312,6 +312,7 @@
     }
 
     box.appendChild(Alba.views.ledger.summaryCard(data, ym));
+    if (Alba.views.charts) box.appendChild(Alba.views.charts.card(data, ym));   // 홈 그래프 3종(막대·도넛·흐름 곡선)
 
     var sum = Alba.ledger.summarizeMonth(data, ym).payrollSummary;
     if (sum && sum.byJob.length) {

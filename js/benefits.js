@@ -156,6 +156,7 @@
       baseYear: rule.baseYear, incomeYear: rule.incomeYear, checkedAt: rule.checkedAt, reviewBy: rule.reviewBy,
       applyInfo: rule.applyInfo || '',
       maxAmountText: rule.maxAmountText === undefined ? null : rule.maxAmountText,
+      maxAmountDetail: rule.maxAmountDetail || null,
       amountNote: D.AMOUNT_NOTE
     };
   }
